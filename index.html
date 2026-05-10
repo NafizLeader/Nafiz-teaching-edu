@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Madrasa Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+/* ===== CSS VARIABLES ===== */
+:root {
+  --primary: #1a6b45;
+  --primary-light: #2a8a5c;
+  --primary-dark: #0f4a2f;
+  --primary-glow: rgba(26,107,69,0.18);
+  --accent: #d4a017;
+  --accent-light: #f0c040;
+  --bg: #f4f6f3;
+  --bg-card: #ffffff;
+  --bg-sidebar: #0f2a1e;
+  --text: #1a2e22;
+  --text-muted: #5a7060;
+  --text-light: #8fa898;
+  --border: #d8e5dc;
+  --shadow: 0 4px 24px rgba(15,74,47,0.10);
+  --shadow-lg: 0 12px 48px rgba(15,74,47,0.16);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 24px;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-display: 'Amiri', serif;
+  --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+a { text-decoration: none; color: inherit; }
+button { cursor: pointer; font-family: var(--font-body); border: none; outline: none; }
+input, select, textarea { font-family: var(--font-body); }
+img { max-width: 100%; border-radius: var(--radius-sm); }
+
+/* ===== PANELS ===== */
+#user-panel, #admin-panel { min-height: 100vh; }
+#admin-panel { display: none; }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 99px; }
+
+/* ===== UTILITIES ===== */
+.hidden { display: none !important; }
+.fade-in { animation: fadeIn 0.5s ease forwards; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideDown { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.06);} }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 22px; border-radius: 99px;
+  font-weight: 600; font-size: 14px;
+  transition: var(--transition);
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: #fff;
+  box-shadow: 0 4px 16px var(--primary-glow);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px var(--primary-glow); }
+.btn-accent {
+  background: linear-gradient(135deg, var(--accent), var(--accent-light));
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(212,160,23,0.3);
+}
+.btn-outline {
+  background: transparent;
+  border: 2px solid var(--primary);
+  color: var(--primary);
+}
+.btn-outline:hover { background: var(--primary); color: #fff; }
+.btn-danger { background: #e53935; color: #fff; border-radius: var(--radius-sm); padding: 6px 14px; font-size: 13px; }
+.btn-sm { padding: 7px 16px; font-size: 13px; }
+.btn-success { background: var(--primary); color: #fff; border-radius: var(--radius-sm); padding: 6px 14px; font-size: 13px; }
+
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  padding: 24px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  color: var(--primary-dark);
+  margin-bottom: 8px;
+}
+.section-subtitle { color: var(--text-muted); font-size: 15px; margin-bottom: 32px; }
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 99px;
+  font-size: 12px; font-weight: 600;
+}
+.badge-green { background: #d1fae5; color: #065f46; }
+.badge-red { background: #fee2e2; color: #991b1b; }
+.badge-yellow { background: #fef3c7; color: #92400e; }
+.badge-blue { background: #dbeafe; color: #1e40af; }
+
+/* ===== TOP NAVBAR (user) ===== */
+.top-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 clamp(16px,4vw,48px);
+  height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 2px 16px rgba(15,74,47,0.07);
+}
+.nav-brand {
+  display: flex; align-items: center; gap: 12px;
+}
+.nav-logo {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 20px; color: #fff;
+}
+.nav-name {
+  font-family: var(--font-display);
+  font-size: 18px; font-weight: 700; color: var(--primary-dark);
+}
+.nav-links {
+  display: flex; gap: 24px; align-items: center;
+  list-style: none;
+}
+.nav-links a {
+  font-size: 14px; font-weight: 500; color: var(--text-muted);
+  transition: var(--transition); padding: 4px 0; position: relative;
+}
+.nav-links a::after {
+  content:''; position: absolute; bottom:-2px; left:0; width:0; height:2px;
+  background: var(--primary); transition: var(--transition); border-radius: 99px;
+}
+.nav-links a:hover { color: var(--primary); }
+.nav-links a:hover::after { width: 100%; }
+.nav-mobile-toggle {
+  display: none; background: none; border: none;
+  flex-direction: column; gap: 5px; padding: 4px;
+}
+.nav-mobile-toggle span { display:block; width:22px; height:2px; background:var(--text); border-radius:99px; transition:var(--transition); }
+
+/* ===== HERO ===== */
+.hero {
+  margin-top: 64px;
+  min-height: 88vh;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--primary-dark) 0%, var(--primary) 60%, #2d9e6b 100%);
+}
+.hero-bg-img {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  opacity: 0.22; transition: var(--transition);
+}
+.hero-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(160deg, rgba(10,35,20,0.7) 0%, rgba(26,107,69,0.4) 100%);
+}
+.hero-pattern {
+  position: absolute; inset: 0; opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.hero-content {
+  position: relative; z-index: 2;
+  text-align: center;
+  padding: clamp(24px,6vw,80px) clamp(16px,4vw,48px);
+  max-width: 800px;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 99px; padding: 8px 20px;
+  color: rgba(255,255,255,0.9); font-size: 13px; font-weight: 500;
+  margin-bottom: 24px; backdrop-filter: blur(8px);
+  animation: pulse 3s ease infinite;
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 6vw, 4rem);
+  color: #fff; line-height: 1.2;
+  margin-bottom: 16px;
+  text-shadow: 0 2px 16px rgba(0,0,0,0.3);
+}
+.hero-subtitle {
+  font-size: clamp(14px, 2vw, 18px);
+  color: rgba(255,255,255,0.78);
+  margin-bottom: 40px;
+  line-height: 1.7;
+}
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.hero-scroll {
+  position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+  z-index: 2; color: rgba(255,255,255,0.6); font-size: 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.hero-scroll-arrow {
+  width: 24px; height: 24px; border-right: 2px solid; border-bottom: 2px solid;
+  transform: rotate(45deg); animation: scrollBounce 1.5s ease infinite;
+}
+@keyframes scrollBounce { 0%,100%{transform:rotate(45deg) translateY(0);} 50%{transform:rotate(45deg) translateY(6px);} }
+
+/* ===== SEARCH SECTION ===== */
+.search-section {
+  padding: clamp(40px, 8vw, 80px) clamp(16px,4vw,48px);
+  max-width: 1200px; margin: 0 auto;
+}
+.search-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: clamp(24px, 5vw, 48px);
+  border: 1px solid var(--border);
+  display: grid; gap: 24px;
+}
+.search-card-header { text-align: center; }
+.search-form {
+  display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: end;
+}
+.form-group { display: flex; flex-direction: column; gap: 8px; }
+.form-group label { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.form-control {
+  padding: 12px 16px; border-radius: var(--radius-sm);
+  border: 2px solid var(--border); background: var(--bg);
+  font-size: 15px; color: var(--text);
+  transition: var(--transition); width: 100%;
+}
+.form-control:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px var(--primary-glow); }
+
+/* ===== STUDENT PROFILE ===== */
+.student-profile-section {
+  max-width: 1200px; margin: 0 auto;
+  padding: 0 clamp(16px,4vw,48px) 64px;
+}
+.profile-header {
+  display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center;
+  background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+  border-radius: var(--radius-lg); padding: 32px; margin-bottom: 24px;
+  color: #fff; position: relative; overflow: hidden;
+}
+.profile-header::before {
+  content:''; position:absolute; top:-40px; right:-40px;
+  width:180px; height:180px; border-radius:50%;
+  background:rgba(255,255,255,0.07);
+}
+.profile-avatar {
+  width: 90px; height: 90px; border-radius: 50%;
+  border: 4px solid rgba(255,255,255,0.4);
+  object-fit: cover; background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px;
+}
+.profile-name { font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 4px; }
+.profile-meta { opacity: 0.8; font-size: 14px; display: flex; gap: 16px; flex-wrap: wrap; }
+
+.stats-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--bg-card); border-radius: var(--radius);
+  padding: 20px; border: 1px solid var(--border);
+  box-shadow: var(--shadow); text-align: center;
+  position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+.stat-icon { font-size: 24px; margin-bottom: 8px; }
+.stat-value { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+.stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Circular Progress */
+.circular-progress {
+  position: relative; width: 80px; height: 80px; margin: 0 auto 8px;
+}
+.circular-progress svg { transform: rotate(-90deg); }
+.circular-progress .bg-circle { fill: none; stroke: var(--border); stroke-width: 8; }
+.circular-progress .progress-circle { fill: none; stroke-width: 8; stroke-linecap: round; stroke: var(--primary); transition: stroke-dashoffset 1s ease; }
+.circular-progress .label {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; color: var(--primary);
+}
+
+/* Tables */
+.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.data-table th {
+  background: var(--primary-dark); color: #fff;
+  padding: 12px 16px; text-align: left; font-weight: 600; font-size: 13px;
+}
+.data-table th:first-child { border-radius: 8px 0 0 8px; }
+.data-table th:last-child { border-radius: 0 8px 8px 0; }
+.data-table td { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: rgba(26,107,69,0.04); }
+.data-table-wrap { overflow-x: auto; border-radius: var(--radius); }
+
+/* ===== LEADERBOARD ===== */
+.leaderboard-section {
+  padding: clamp(40px,8vw,80px) clamp(16px,4vw,48px);
+  background: linear-gradient(160deg, #f0f7f2 0%, var(--bg) 100%);
+}
+.leaderboard-inner { max-width: 1200px; margin: 0 auto; }
+.leaderboard-grid {
+  display: grid; gap: 16px;
+}
+.lb-card {
+  background: var(--bg-card); border-radius: var(--radius);
+  padding: 16px 20px; border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 48px auto 1fr auto; gap: 16px; align-items: center;
+  transition: var(--transition);
+}
+.lb-card:hover { transform: translateX(4px); box-shadow: var(--shadow-lg); }
+.lb-card.top-1 { border: 2px solid var(--accent); background: linear-gradient(90deg, #fffbea, #fff); }
+.lb-card.top-2 { border: 2px solid #9ca3af; background: linear-gradient(90deg, #f9fafb, #fff); }
+.lb-card.top-3 { border: 2px solid #cd7c2f; background: linear-gradient(90deg, #fff7ed, #fff); }
+.lb-rank { font-size: 1.4rem; font-weight: 800; color: var(--text-muted); text-align: center; }
+.lb-medal { font-size: 1.6rem; }
+.lb-name { font-weight: 700; font-size: 15px; }
+.lb-class { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.lb-score { font-size: 1.3rem; font-weight: 800; color: var(--primary); }
+.lb-bar-wrap { grid-column: 1/-1; background: var(--bg); border-radius: 99px; height: 6px; overflow: hidden; }
+.lb-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 99px; transition: width 1s ease; }
+
+/* ===== TEACHER SECTION ===== */
+.teacher-section {
+  padding: clamp(40px,8vw,80px) clamp(16px,4vw,48px);
+  max-width: 1200px; margin: 0 auto;
+}
+.teacher-card {
+  display: grid; grid-template-columns: 280px 1fr; gap: 40px; align-items: center;
+  background: var(--bg-card); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg); overflow: hidden; border: 1px solid var(--border);
+}
+.teacher-img-wrap {
+  background: linear-gradient(160deg, var(--primary-dark), var(--primary));
+  padding: 40px 24px; text-align: center;
+}
+.teacher-img {
+  width: 140px; height: 140px; border-radius: 50%;
+  border: 4px solid rgba(255,255,255,0.3);
+  object-fit: cover; margin: 0 auto 16px;
+  background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 56px;
+}
+.teacher-name-card { color: #fff; text-align: center; }
+.teacher-name-card h3 { font-family: var(--font-display); font-size: 1.4rem; }
+.teacher-name-card p { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+.teacher-info { padding: 32px; }
+.teacher-info .section-title { margin-bottom: 16px; }
+.teacher-welcome { font-size: 15px; color: var(--text-muted); line-height: 1.8; margin-bottom: 20px; }
+.teacher-qual-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.teacher-qual-list li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.teacher-qual-list li::before { content:'✓'; color: var(--primary); font-weight: 700; }
+
+/* ===== GALLERY ===== */
+.gallery-section {
+  padding: clamp(40px,8vw,80px) clamp(16px,4vw,48px);
+  background: var(--primary-dark);
+}
+.gallery-inner { max-width: 1200px; margin: 0 auto; }
+.gallery-inner .section-title { color: #fff; }
+.gallery-inner .section-subtitle { color: rgba(255,255,255,0.6); }
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.gallery-item {
+  border-radius: var(--radius); overflow: hidden;
+  aspect-ratio: 4/3; position: relative;
+  cursor: pointer; group: true;
+}
+.gallery-item img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform 0.4s ease; border-radius: var(--radius);
+}
+.gallery-item:hover img { transform: scale(1.06); }
+.gallery-item-overlay {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.4);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: var(--transition); border-radius: var(--radius);
+}
+.gallery-item:hover .gallery-item-overlay { opacity: 1; }
+
+/* ===== VIDEO SECTION ===== */
+.video-section {
+  padding: clamp(40px,8vw,80px) clamp(16px,4vw,48px);
+  max-width: 1200px; margin: 0 auto;
+}
+.video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.video-card {
+  background: var(--bg-card); border-radius: var(--radius);
+  box-shadow: var(--shadow); border: 1px solid var(--border);
+  overflow: hidden; cursor: pointer; transition: var(--transition);
+}
+.video-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+.video-thumb { position: relative; aspect-ratio: 16/9; overflow: hidden; }
+.video-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+.video-card:hover .video-thumb img { transform: scale(1.05); }
+.video-play-btn {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.3);
+}
+.video-play-btn span {
+  width: 48px; height: 48px; background: #fff; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; padding-left: 4px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+.video-card-body { padding: 16px; }
+.video-title { font-weight: 600; font-size: 14px; }
+.video-date { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+/* ===== FOOTER ===== */
+footer {
+  background: var(--bg-sidebar);
+  color: rgba(255,255,255,0.7);
+  text-align: center; padding: 32px 24px;
+  font-size: 13px; position: relative;
+}
+footer strong { color: rgba(255,255,255,0.9); }
+.admin-trigger-btn {
+  position: absolute; bottom: 20px; right: 20px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 50%; width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: rgba(255,255,255,0.4);
+  cursor: pointer; transition: var(--transition);
+}
+.admin-trigger-btn:hover { background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.8); }
+
+/* ===== MODALS ===== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 16px;
+  animation: fadeIn 0.2s ease;
+}
+.modal {
+  background: var(--bg-card); border-radius: var(--radius-lg);
+  padding: clamp(24px,5vw,48px); max-width: 480px; width: 100%;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.3);
+  animation: slideDown 0.3s ease;
+}
+.modal-header { text-align: center; margin-bottom: 28px; }
+.modal-icon { font-size: 48px; margin-bottom: 16px; }
+.modal h2 { font-family: var(--font-display); font-size: 1.6rem; color: var(--primary-dark); }
+.modal p { color: var(--text-muted); font-size: 14px; margin-top: 8px; }
+.modal-form { display: flex; flex-direction: column; gap: 16px; }
+.modal-actions { display: flex; gap: 12px; justify-content: center; margin-top: 8px; }
+.modal-video iframe { width: 100%; aspect-ratio: 16/9; border-radius: var(--radius-sm); border: none; }
+.modal-video { max-width: 700px; }
+
+/* ===== ADMIN PANEL ===== */
+.admin-wrapper { display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.admin-sidebar {
+  width: 260px; min-height: 100vh;
+  background: var(--bg-sidebar);
+  position: fixed; left: 0; top: 0; bottom: 0;
+  z-index: 200; transition: transform var(--transition);
+  display: flex; flex-direction: column;
+  box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+}
+.admin-sidebar.collapsed { transform: translateX(-260px); }
+.sidebar-header {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-brand {
+  display: flex; align-items: center; gap: 12px;
+  color: #fff;
+}
+.sidebar-logo {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 18px; color: #fff;
+}
+.sidebar-title { font-weight: 700; font-size: 15px; line-height: 1.2; }
+.sidebar-subtitle { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+.sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+.sidebar-section-label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+  color: rgba(255,255,255,0.3); padding: 4px 8px 8px; margin-top: 12px;
+}
+.sidebar-nav a {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  color: rgba(255,255,255,0.65); font-size: 14px; font-weight: 500;
+  transition: var(--transition); margin-bottom: 4px; cursor: pointer;
+}
+.sidebar-nav a:hover, .sidebar-nav a.active {
+  background: rgba(255,255,255,0.1); color: #fff;
+}
+.sidebar-nav a.active { background: var(--primary); color: #fff; }
+.sidebar-nav a span { font-size: 16px; }
+.sidebar-footer {
+  padding: 16px; border-top: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-user {
+  display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,0.7);
+}
+.sidebar-user-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--primary); display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.sidebar-user-info { flex: 1; }
+.sidebar-user-name { font-size: 13px; font-weight: 600; color: #fff; }
+.sidebar-user-role { font-size: 11px; opacity: 0.5; }
+.logout-btn {
+  background: rgba(255,255,255,0.08); border: none; color: rgba(255,255,255,0.5);
+  padding: 6px 10px; border-radius: 8px; font-size: 16px; cursor: pointer; transition: var(--transition);
+}
+.logout-btn:hover { background: rgba(220,38,38,0.3); color: #fca5a5; }
+
+/* Admin Main */
+.admin-main {
+  flex: 1; margin-left: 260px; transition: margin-left var(--transition);
+  min-height: 100vh; display: flex; flex-direction: column;
+}
+.admin-main.expanded { margin-left: 0; }
+
+/* Topbar */
+.admin-topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(255,255,255,0.95); backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px; height: 64px;
+  display: flex; align-items: center; gap: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.topbar-toggle {
+  display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 8px;
+  background: none; border: none; cursor: pointer; transition: var(--transition);
+}
+.topbar-toggle:hover { background: var(--bg); }
+.topbar-toggle span { display: block; width: 20px; height: 2px; background: var(--text); border-radius: 99px; transition: var(--transition); }
+.topbar-title { font-weight: 700; font-size: 17px; color: var(--primary-dark); flex: 1; }
+.topbar-actions { display: flex; align-items: center; gap: 12px; }
+.topbar-badge {
+  background: var(--primary); color: #fff; border-radius: 99px;
+  padding: 4px 12px; font-size: 12px; font-weight: 600;
+}
+
+/* Admin Pages */
+.admin-content { flex: 1; padding: 28px 24px; }
+.admin-page { display: none; animation: fadeIn 0.3s ease; }
+.admin-page.active { display: block; }
+
+/* Dashboard Stats */
+.dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.dash-stat {
+  background: var(--bg-card); border-radius: var(--radius);
+  padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden;
+}
+.dash-stat::after {
+  content: attr(data-icon);
+  position: absolute; right: 16px; top: 16px;
+  font-size: 28px; opacity: 0.15;
+}
+.dash-stat-value { font-size: 2rem; font-weight: 800; color: var(--primary); }
+.dash-stat-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+.dash-stat-trend { font-size: 12px; color: #16a34a; font-weight: 600; }
+
+.admin-section-title {
+  font-size: 1.1rem; font-weight: 700; color: var(--primary-dark);
+  margin-bottom: 16px; padding-bottom: 12px;
+  border-bottom: 2px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.admin-section-title span { font-size: 18px; }
+
+/* Admin Forms */
+.admin-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.admin-form-group { display: flex; flex-direction: column; gap: 6px; }
+.admin-form-group label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.admin-input {
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  border: 2px solid var(--border); background: var(--bg);
+  font-size: 14px; color: var(--text); transition: var(--transition); width: 100%;
+}
+.admin-input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px var(--primary-glow); }
+.admin-textarea { min-height: 100px; resize: vertical; }
+
+/* Data Lists */
+.data-list { display: flex; flex-direction: column; gap: 10px; }
+.data-list-item {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg); border-radius: var(--radius-sm);
+  padding: 12px 16px; border: 1px solid var(--border);
+  font-size: 14px;
+}
+.data-list-item-info { display: flex; align-items: center; gap: 10px; }
+.data-list-item-actions { display: flex; gap: 6px; }
+
+/* Report Entry Grid */
+.report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.report-student-card {
+  background: var(--bg-card); border-radius: var(--radius);
+  padding: 16px; border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+.report-student-name { font-weight: 600; font-size: 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; color: var(--text-muted); }
+.toggle-switch { position: relative; width: 44px; height: 24px; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0; background: #d1d5db; border-radius: 99px;
+  cursor: pointer; transition: var(--transition);
+}
+.toggle-slider::before {
+  content: ''; position: absolute;
+  width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  left: 3px; top: 3px; transition: var(--transition);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.toggle-switch input:checked + .toggle-slider { background: var(--primary); }
+.toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+/* Overlay for mobile sidebar */
+.sidebar-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  z-index: 199; backdrop-filter: blur(4px);
+}
+.sidebar-overlay.active { display: block; }
+
+/* ===== TOAST ===== */
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: #1a2e22; color: #fff; border-radius: var(--radius-sm);
+  padding: 12px 20px; font-size: 14px; font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  animation: slideDown 0.3s ease;
+  border-left: 4px solid var(--primary);
+  max-width: 300px;
+}
+.toast.success { border-left-color: #16a34a; }
+.toast.error { border-left-color: #dc2626; }
+.toast.warning { border-left-color: var(--accent); }
+
+/* ===== PASSWORD INPUT WRAPPER ===== */
+.pw-wrap { position: relative; }
+.pw-wrap .form-control { padding-right: 44px; }
+.pw-toggle {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; font-size: 16px; color: var(--text-muted);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  .search-form { grid-template-columns: 1fr 1fr; }
+  .search-form .btn { grid-column: 1/-1; }
+  .teacher-card { grid-template-columns: 1fr; }
+  .teacher-img-wrap { padding: 32px 24px; }
+}
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .nav-mobile-toggle { display: flex; }
+  .search-form { grid-template-columns: 1fr; }
+  .profile-header { grid-template-columns: 1fr; text-align: center; }
+  .admin-sidebar { transform: translateX(-260px); }
+  .admin-sidebar.open { transform: translateX(0); }
+  .admin-main { margin-left: 0 !important; }
+  .dash-stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .hero-actions { flex-direction: column; align-items: center; }
+  .dash-stats { grid-template-columns: 1fr 1fr; }
+}
+
+/* ===== MOBILE NAV MENU ===== */
+.mobile-nav-menu {
+  display: none; position: fixed; top: 64px; left: 0; right: 0; z-index: 99;
+  background: #fff; border-bottom: 1px solid var(--border);
+  padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  flex-direction: column; gap: 8px;
+}
+.mobile-nav-menu.open { display: flex; }
+.mobile-nav-menu a { padding: 10px 16px; border-radius: 8px; color: var(--text); font-weight: 500; font-size: 15px; transition: var(--transition); }
+.mobile-nav-menu a:hover { background: var(--bg); color: var(--primary); }
+
+/* ===== SKELETON LOADER ===== */
+.skeleton { background: linear-gradient(90deg, #e8f0eb 25%, #d1e0d5 50%, #e8f0eb 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
+@keyframes shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+
+/* ===== EMPTY STATE ===== */
+.empty-state { text-align: center; padding: 48px 24px; color: var(--text-muted); }
+.empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+.empty-state h3 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+.empty-state p { font-size: 14px; line-height: 1.6; }
+
+/* ===== EXAM MARKS TABLE ADMIN ===== */
+.marks-entry-grid { display: flex; flex-direction: column; gap: 10px; }
+.marks-row { display: grid; grid-template-columns: 1fr 100px 40px; gap: 8px; align-items: center; }
+
+/* scrollspy highlight */
+section[id] { scroll-margin-top: 80px; }
+</style>
+</head>
+<body>
+
+<!-- ==================== USER PANEL ==================== -->
+<div id="user-panel">
+
+  <!-- TOP NAV -->
+  <nav class="top-nav">
+    <div class="nav-brand">
+      <div class="nav-logo" id="nav-logo-text">م</div>
+      <span class="nav-name" id="nav-madrasa-name">Loading...</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#search-section">Search Student</a></li>
+      <li><a href="#leaderboard-section">Leaderboard</a></li>
+      <li><a href="#teacher-section">Teacher</a></li>
+      <li><a href="#gallery-section">Gallery</a></li>
+      <li><a href="#video-section">Videos</a></li>
+    </ul>
+    <button class="nav-mobile-toggle" id="mobile-toggle" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- Mobile Nav -->
+  <div class="mobile-nav-menu" id="mobile-nav">
+    <a href="#search-section" onclick="closeMobileNav()">🔍 Search Student</a>
+    <a href="#leaderboard-section" onclick="closeMobileNav()">🏆 Leaderboard</a>
+    <a href="#teacher-section" onclick="closeMobileNav()">👨‍🏫 Teacher</a>
+    <a href="#gallery-section" onclick="closeMobileNav()">🖼️ Gallery</a>
+    <a href="#video-section" onclick="closeMobileNav()">🎬 Videos</a>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-bg-img" id="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-pattern"></div>
+    <div class="hero-content fade-in">
+      <div class="hero-badge">🕌 Welcome to Our Institution</div>
+      <h1 class="hero-title" id="hero-madrasa-name">Madrasa Name</h1>
+      <p class="hero-subtitle">A center of knowledge, character, and excellence. Guiding students through Islamic education and academic brilliance.</p>
+      <div class="hero-actions">
+        <a href="#search-section" class="btn btn-primary">🔍 Find Student</a>
+        <a href="#leaderboard-section" class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.5)">🏆 View Leaderboard</a>
+      </div>
+    </div>
+    <div class="hero-scroll">
+      <span>Scroll</span>
+      <div class="hero-scroll-arrow"></div>
+    </div>
+  </section>
+
+  <!-- SEARCH SECTION -->
+  <section class="search-section" id="search-section">
+    <div class="search-card">
+      <div class="search-card-header">
+        <div class="section-title">🔍 Find a Student</div>
+        <div class="section-subtitle">Search by class and roll number to view student profile</div>
+      </div>
+      <div class="search-form">
+        <div class="form-group">
+          <label for="search-class">Select Class</label>
+          <select id="search-class" class="form-control">
+            <option value="">-- Choose Class --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="search-roll">Roll Number</label>
+          <input type="text" id="search-roll" class="form-control" placeholder="e.g. 01, 02..."/>
+        </div>
+        <button class="btn btn-primary" onclick="searchStudent()">Search</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDENT PROFILE -->
+  <section class="student-profile-section" id="student-profile" style="display:none">
+    <div id="profile-content"></div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section class="leaderboard-section" id="leaderboard-section">
+    <div class="leaderboard-inner">
+      <div class="section-title">🏆 Student Leaderboard</div>
+      <div class="section-subtitle">Rankings based on exam scores, attendance & daily performance</div>
+      <div class="leaderboard-grid" id="leaderboard-grid">
+        <div class="empty-state"><div class="empty-state-icon">📊</div><h3>No Data Yet</h3><p>Students will appear here once data is entered.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEACHER SECTION -->
+  <section class="teacher-section" id="teacher-section">
+    <div class="section-title">👨‍🏫 About the Teacher</div>
+    <div class="section-subtitle">Meet our dedicated educator</div>
+    <div class="teacher-card" id="teacher-card">
+      <div class="teacher-img-wrap">
+        <div class="teacher-img" id="teacher-img">👨‍🏫</div>
+        <div class="teacher-name-card">
+          <h3 id="teacher-name-display">Teacher Name</h3>
+          <p id="teacher-role-display">Head Teacher</p>
+        </div>
+      </div>
+      <div class="teacher-info">
+        <div class="section-title">Welcome Message</div>
+        <p class="teacher-welcome" id="teacher-welcome-display">Welcome to our Madrasa. We are committed to providing quality Islamic education combined with modern academic excellence.</p>
+        <ul class="teacher-qual-list" id="teacher-quals-display">
+          <li>Qualified Islamic Scholar</li>
+          <li>Experienced Educator</li>
+          <li>Hafiz-e-Quran</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="gallery-section" id="gallery-section">
+    <div class="gallery-inner">
+      <div class="section-title">🖼️ Photo Gallery</div>
+      <div class="section-subtitle">Moments from our classes and activities</div>
+      <div class="gallery-grid" id="gallery-grid">
+        <div class="empty-state" style="color:rgba(255,255,255,0.5)"><div class="empty-state-icon">📷</div><h3 style="color:rgba(255,255,255,0.7)">No Photos Yet</h3><p>Gallery images will appear here.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIDEOS -->
+  <section class="video-section" id="video-section">
+    <div class="section-title">🎬 Video Reports</div>
+    <div class="section-subtitle">Watch our class activities and events</div>
+    <div class="video-grid" id="video-grid">
+      <div class="empty-state"><div class="empty-state-icon">📹</div><h3>No Videos Yet</h3><p>Video reports will appear here.</p></div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>© <span id="footer-year"></span> <strong id="footer-name">Madrasa Management System</strong> — All Rights Reserved</p>
+    <p style="margin-top:8px;font-size:12px">Crafted with dedication for Islamic education</p>
+    <button class="admin-trigger-btn" onclick="openAdminLogin()" title="Admin Access">⚙️</button>
+  </footer>
+
+</div><!-- /user-panel -->
+
+<!-- ==================== ADMIN PANEL ==================== -->
+<div id="admin-panel">
+  <div class="admin-wrapper">
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar" id="admin-sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <div class="sidebar-logo">م</div>
+          <div>
+            <div class="sidebar-title">Madrasa Admin</div>
+            <div class="sidebar-subtitle">Management Panel</div>
+          </div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section-label">Main</div>
+        <a onclick="showAdminPage('dash')" class="active" id="nav-dash"><span>📊</span> Dashboard</a>
+        <a onclick="showAdminPage('settings')" id="nav-settings"><span>⚙️</span> Global Settings</a>
+        <div class="sidebar-section-label">Academic</div>
+        <a onclick="showAdminPage('classes')" id="nav-classes"><span>🏫</span> Manage Classes</a>
+        <a onclick="showAdminPage('students')" id="nav-students"><span>👨‍🎓</span> Students</a>
+        <a onclick="showAdminPage('reports')" id="nav-reports"><span>📋</span> Daily Reports</a>
+        <a onclick="showAdminPage('exams')" id="nav-exams"><span>📝</span> Exam Marks</a>
+        <div class="sidebar-section-label">Content</div>
+        <a onclick="showAdminPage('teacher')" id="nav-teacher"><span>👨‍🏫</span> Teacher Profile</a>
+        <a onclick="showAdminPage('media')" id="nav-media"><span>🖼️</span> Media & Gallery</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="sidebar-user-avatar">👤</div>
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name">Administrator</div>
+            <div class="sidebar-user-role">Super Admin</div>
+          </div>
+          <button class="logout-btn" onclick="adminLogout()" title="Go to User Panel">🚪</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- MAIN -->
+    <main class="admin-main" id="admin-main">
+      <div class="admin-topbar">
+        <button class="topbar-toggle" id="sidebar-toggle" onclick="toggleSidebar()">
+          <span></span><span></span><span></span>
+        </button>
+        <span class="topbar-title" id="topbar-title">Dashboard</span>
+        <div class="topbar-actions">
+          <span class="topbar-badge" id="topbar-date"></span>
+        </div>
+      </div>
+
+      <div class="admin-content">
+
+        <!-- DASHBOARD -->
+        <div class="admin-page active" id="page-dash">
+          <div class="dash-stats" id="dash-stats"></div>
+          <div class="card">
+            <div class="admin-section-title"><span>📋</span> Quick Overview</div>
+            <p style="color:var(--text-muted);font-size:14px;line-height:1.7">
+              Welcome to the Madrasa Admin Panel. Use the sidebar to navigate between sections.
+              Manage classes, students, daily reports, exam marks, and media content from here.
+            </p>
+            <div style="margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+              <button class="btn btn-primary" onclick="showAdminPage('classes')">🏫 Manage Classes</button>
+              <button class="btn btn-primary" onclick="showAdminPage('students')">👨‍🎓 Add Students</button>
+              <button class="btn btn-primary" onclick="showAdminPage('reports')">📋 Daily Reports</button>
+              <button class="btn btn-primary" onclick="showAdminPage('exams')">📝 Exam Marks</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- GLOBAL SETTINGS -->
+        <div class="admin-page" id="page-settings">
+          <div class="card">
+            <div class="admin-section-title"><span>🏛️</span> Madrasa Identity</div>
+            <div class="admin-form-grid">
+              <div class="admin-form-group">
+                <label>Madrasa Name</label>
+                <input class="admin-input" id="set-name" placeholder="e.g. Al-Noor Madrasa"/>
+              </div>
+              <div class="admin-form-group">
+                <label>Banner/Hero Background Image URL</label>
+                <input class="admin-input" id="set-banner" placeholder="https://example.com/banner.jpg"/>
+              </div>
+            </div>
+            <div style="margin-top:16px">
+              <button class="btn btn-primary" onclick="saveSettings()">💾 Save Settings</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CLASSES -->
+        <div class="admin-page" id="page-classes">
+          <div class="card" style="margin-bottom:20px">
+            <div class="admin-section-title"><span>➕</span> Add New Class</div>
+            <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+              <div class="admin-form-group" style="flex:1;min-width:200px">
+                <label>Class Name (e.g. Hifz, Nurani, Qaida)</label>
+                <input class="admin-input" id="new-class-name" placeholder="Enter class name"/>
+              </div>
+              <button class="btn btn-primary" onclick="addClass()">Add Class</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="admin-section-title"><span>🏫</span> All Classes</div>
+            <div class="data-list" id="classes-list"></div>
+          </div>
+        </div>
+
+        <!-- STUDENTS -->
+        <div class="admin-page" id="page-students">
+          <div class="card" style="margin-bottom:20px">
+            <div class="admin-section-title"><span>➕</span> Add New Student</div>
+            <div class="admin-form-grid">
+              <div class="admin-form-group">
+                <label>Full Name</label>
+                <input class="admin-input" id="st-name" placeholder="Student full name"/>
+              </div>
+              <div class="admin-form-group">
+                <label>Photo URL (optional)</label>
+                <input class="admin-input" id="st-photo" placeholder="https://..."/>
+              </div>
+              <div class="admin-form-group">
+                <label>Class</label>
+                <select class="admin-input" id="st-class"></select>
+              </div>
+              <div class="admin-form-group">
+                <label>Roll Number</label>
+                <input class="admin-input" id="st-roll" placeholder="e.g. 01"/>
+              </div>
+            </div>
+            <div style="margin-top:16px">
+              <button class="btn btn-primary" onclick="addStudent()">Add Student</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="admin-section-title"><span>👨‍🎓</span> All Students</div>
+            <div class="data-table-wrap">
+              <table class="data-table" id="students-table">
+                <thead><tr><th>#</th><th>Name</th><th>Class</th><th>Roll</th><th>Actions</th></tr></thead>
+                <tbody id="students-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- DAILY REPORTS -->
+        <div class="admin-page" id="page-reports">
+          <div class="card" style="margin-bottom:20px">
+            <div class="admin-section-title"><span>📅</span> Select Class & Date</div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <div class="admin-form-group" style="flex:1;min-width:160px">
+                <label>Class</label>
+                <select class="admin-input" id="report-class" onchange="loadReportStudents()"></select>
+              </div>
+              <div class="admin-form-group" style="flex:1;min-width:160px">
+                <label>Date</label>
+                <input type="date" class="admin-input" id="report-date" onchange="loadReportStudents()"/>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="admin-section-title"><span>✏️</span> Daily Report Entry</div>
+            <div class="report-grid" id="report-grid">
+              <div class="empty-state"><div class="empty-state-icon">📋</div><h3>Select Class & Date</h3><p>Student report cards will appear here.</p></div>
+            </div>
+            <div style="margin-top:20px" id="save-report-btn-wrap" class="hidden">
+              <button class="btn btn-primary" onclick="saveReports()">💾 Save All Reports</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- EXAM MARKS -->
+        <div class="admin-page" id="page-exams">
+          <div class="card" style="margin-bottom:20px">
+            <div class="admin-section-title"><span>🎯</span> Select Student</div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <div class="admin-form-group" style="flex:1;min-width:160px">
+                <label>Class</label>
+                <select class="admin-input" id="exam-class" onchange="loadExamStudents()"></select>
+              </div>
+              <div class="admin-form-group" style="flex:1;min-width:160px">
+                <label>Student</label>
+                <select class="admin-input" id="exam-student"></select>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="admin-section-title"><span>📝</span> Enter Marks</div>
+            <div class="marks-entry-grid" id="marks-grid"></div>
+            <div style="margin-top:12px;display:flex;gap:10px">
+              <button class="btn btn-outline btn-sm" onclick="addMarkRow()">+ Add Subject</button>
+              <button class="btn btn-primary" onclick="saveMarks()">💾 Save Marks</button>
+            </div>
+          </div>
+          <div class="card" style="margin-top:20px">
+            <div class="admin-section-title"><span>📊</span> Saved Marks Preview</div>
+            <div id="marks-preview"></div>
+          </div>
+        </div>
+
+        <!-- TEACHER PROFILE -->
+        <div class="admin-page" id="page-teacher">
+          <div class="card">
+            <div class="admin-section-title"><span>👨‍🏫</span> Teacher Profile Settings</div>
+            <div class="admin-form-grid">
+              <div class="admin-form-group">
+                <label>Teacher Name</label>
+                <input class="admin-input" id="t-name" placeholder="Full name"/>
+              </div>
+              <div class="admin-form-group">
+                <label>Role / Designation</label>
+                <input class="admin-input" id="t-role" placeholder="e.g. Head Teacher"/>
+              </div>
+              <div class="admin-form-group">
+                <label>Photo URL</label>
+                <input class="admin-input" id="t-photo" placeholder="https://..."/>
+              </div>
+            </div>
+            <div class="admin-form-group" style="margin-top:16px">
+              <label>Welcome Message</label>
+              <textarea class="admin-input admin-textarea" id="t-welcome" placeholder="Write a welcome message..."></textarea>
+            </div>
+            <div class="admin-form-group" style="margin-top:16px">
+              <label>Qualifications (one per line)</label>
+              <textarea class="admin-input admin-textarea" id="t-quals" placeholder="Hafiz-e-Quran&#10;10 years experience&#10;..."></textarea>
+            </div>
+            <div style="margin-top:16px">
+              <button class="btn btn-primary" onclick="saveTeacher()">💾 Save Teacher Profile</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MEDIA -->
+        <div class="admin-page" id="page-media">
+          <div class="card" style="margin-bottom:20px">
+            <div class="admin-section-title"><span>📷</span> Add Gallery Image</div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <div class="admin-form-group" style="flex:1;min-width:200px">
+                <label>Image URL</label>
+                <input class="admin-input" id="gallery-url" placeholder="https://example.com/photo.jpg"/>
+              </div>
+              <div class="admin-form-group" style="min-width:160px">
+                <label>Caption (optional)</label>
+                <input class="admin-input" id="gallery-caption" placeholder="Photo caption"/>
+              </div>
+              <button class="btn btn-primary" onclick="addGalleryImage()">Add Image</button>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:20px">
+            <div class="admin-section-title"><span>🎬</span> Add YouTube Video</div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <div class="admin-form-group" style="flex:1;min-width:200px">
+                <label>YouTube Video URL or ID</label>
+                <input class="admin-input" id="video-url" placeholder="https://youtube.com/watch?v=... or video ID"/>
+              </div>
+              <div class="admin-form-group" style="min-width:160px">
+                <label>Title</label>
+                <input class="admin-input" id="video-title" placeholder="Video title"/>
+              </div>
+              <button class="btn btn-primary" onclick="addVideo()">Add Video</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="admin-section-title"><span>📁</span> Gallery Management</div>
+            <div class="data-list" id="gallery-manage-list"></div>
+          </div>
+          <div class="card" style="margin-top:20px">
+            <div class="admin-section-title"><span>📹</span> Video Management</div>
+            <div class="data-list" id="video-manage-list"></div>
+          </div>
+        </div>
+
+      </div><!-- /admin-content -->
+    </main>
+  </div>
+</div><!-- /admin-panel -->
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- Admin Login Modal -->
+<div class="modal-overlay hidden" id="admin-login-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-icon">🔐</div>
+      <h2>Admin Access</h2>
+      <p>Enter the administrator password to continue</p>
+    </div>
+    <div class="modal-form">
+      <div class="form-group">
+        <label>Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="admin-pw" class="form-control" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')verifyAdmin()"/>
+          <button class="pw-toggle" onclick="togglePw('admin-pw',this)" tabindex="-1">👁️</button>
+        </div>
+      </div>
+      <div style="display:none;color:#dc2626;font-size:13px;text-align:center" id="pw-error">❌ Incorrect password. Try again.</div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="verifyAdmin()">🔓 Login</button>
+        <button class="btn btn-outline" onclick="closeModal('admin-login-modal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Video Modal -->
+<div class="modal-overlay hidden" id="video-modal">
+  <div class="modal modal-video">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 id="video-modal-title" style="font-family:var(--font-display);font-size:1.2rem"></h3>
+      <button onclick="closeVideoModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted)">✕</button>
+    </div>
+    <div class="modal-video">
+      <iframe id="video-modal-iframe" allowfullscreen></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+// ===== DATA LAYER =====
+const DB = {
+  get(key, def=[]) {
+    try { return JSON.parse(localStorage.getItem('mms_'+key)) ?? def; } catch { return def; }
+  },
+  set(key, val) { localStorage.setItem('mms_'+key, JSON.stringify(val)); },
+  getObj(key, def={}) {
+    try { return JSON.parse(localStorage.getItem('mms_'+key)) ?? def; } catch { return def; }
+  }
+};
+
+// ===== INIT DEFAULT DATA =====
+function initDefaults() {
+  if (!localStorage.getItem('mms_settings')) {
+    DB.set('settings', { name: 'আল-নূর মাদরাসা', banner: '' });
+  }
+  if (!localStorage.getItem('mms_classes')) {
+    DB.set('classes', [
+      { id: 'c1', name: 'Qaida' },
+      { id: 'c2', name: 'Nurani' },
+      { id: 'c3', name: 'Hifz' },
+      { id: 'c4', name: 'Shishu Shreni' }
+    ]);
+  }
+  if (!localStorage.getItem('mms_students')) DB.set('students', []);
+  if (!localStorage.getItem('mms_reports')) DB.set('reports', {});
+  if (!localStorage.getItem('mms_marks')) DB.set('marks', {});
+  if (!localStorage.getItem('mms_gallery')) DB.set('gallery', []);
+  if (!localStorage.getItem('mms_videos')) DB.set('videos', []);
+  if (!localStorage.getItem('mms_teacher')) {
+    DB.set('teacher', {
+      name: 'Ustaz Abdullah',
+      role: 'Head Teacher & Principal',
+      photo: '',
+      welcome: 'Welcome to our Madrasa. We strive to nurture students spiritually, academically, and morally. May Allah bless every student on their journey of knowledge.',
+      quals: 'Hafiz-e-Quran\nIslamic Studies Graduate\n10+ Years Teaching Experience\nChild Education Specialist'
+    });
+  }
+}
+
+// ===== TOAST =====
+function toast(msg, type='success') {
+  const t = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  t.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ===== MODALS =====
+function openAdminLogin() {
+  document.getElementById('admin-login-modal').classList.remove('hidden');
+  document.getElementById('admin-pw').value = '';
+  document.getElementById('pw-error').style.display = 'none';
+  setTimeout(() => document.getElementById('admin-pw').focus(), 100);
+}
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function togglePw(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁️' : '🙈';
+}
+function verifyAdmin() {
+  const pw = document.getElementById('admin-pw').value;
+  if (pw === 'N@fiz123') {
+    closeModal('admin-login-modal');
+    showAdminPanel();
+  } else {
+    document.getElementById('pw-error').style.display = 'block';
+    document.getElementById('admin-pw').value = '';
+    document.getElementById('admin-pw').focus();
+  }
+}
+
+// ===== PANEL SWITCHING =====
+function showAdminPanel() {
+  document.getElementById('user-panel').style.display = 'none';
+  document.getElementById('admin-panel').style.display = 'block';
+  initAdminPanel();
+}
+function adminLogout() {
+  document.getElementById('user-panel').style.display = 'block';
+  document.getElementById('admin-panel').style.display = 'none';
+  renderUserPanel();
+}
+
+// ===== USER PANEL RENDER =====
+function renderUserPanel() {
+  const settings = DB.getObj('settings');
+  const name = settings.name || 'Madrasa';
+  document.getElementById('nav-madrasa-name').textContent = name;
+  document.getElementById('hero-madrasa-name').textContent = name;
+  document.getElementById('footer-name').textContent = name;
+  document.getElementById('footer-year').textContent = new Date().getFullYear();
+  document.getElementById('nav-logo-text').textContent = name[0] || 'م';
+
+  if (settings.banner) {
+    document.getElementById('hero-bg').style.backgroundImage = `url('${settings.banner}')`;
+  }
+
+  populateSearchClassDropdown();
+  renderLeaderboard();
+  renderTeacher();
+  renderGallery();
+  renderVideos();
+}
+
+function populateSearchClassDropdown() {
+  const classes = DB.get('classes');
+  const sel = document.getElementById('search-class');
+  sel.innerHTML = '<option value="">-- Choose Class --</option>';
+  classes.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id; opt.textContent = c.name;
+    sel.appendChild(opt);
+  });
+}
+
+// ===== STUDENT SEARCH =====
+function searchStudent() {
+  const classId = document.getElementById('search-class').value;
+  const roll = document.getElementById('search-roll').value.trim();
+  if (!classId || !roll) { toast('Please select a class and enter roll number.', 'warning'); return; }
+
+  const students = DB.get('students');
+  const student = students.find(s => s.classId === classId && s.roll === roll);
+  if (!student) { toast('Student not found. Check class and roll number.', 'error'); return; }
+
+  renderStudentProfile(student);
+  document.getElementById('student-profile').style.display = 'block';
+  setTimeout(() => document.getElementById('student-profile').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+function renderStudentProfile(student) {
+  const classes = DB.get('classes');
+  const className = classes.find(c => c.id === student.classId)?.name || 'Unknown';
+  const allReports = DB.getObj('reports');
+  const allMarks = DB.getObj('marks');
+
+  // Calculate stats
+  let attendance = 0, totalDays = 0, hwSubmit = 0, lessonProper = 0;
+  const studentReports = [];
+  Object.keys(allReports).forEach(dateKey => {
+    const dayClass = allReports[dateKey];
+    if (dayClass[student.classId] && dayClass[student.classId][student.id]) {
+      const r = dayClass[student.classId][student.id];
+      totalDays++;
+      if (r.present) attendance++;
+      if (r.hw) hwSubmit++;
+      if (r.lesson) lessonProper++;
+      studentReports.push({ date: dateKey, ...r });
+    }
+  });
+
+  studentReports.sort((a,b) => b.date.localeCompare(a.date));
+  const attendPct = totalDays ? Math.round((attendance/totalDays)*100) : 0;
+  const hwPct = totalDays ? Math.round((hwSubmit/totalDays)*100) : 0;
+  const lessonPct = totalDays ? Math.round((lessonProper/totalDays)*100) : 0;
+
+  // Marks
+  const studentMarks = allMarks[student.id] || [];
+  const totalObtained = studentMarks.reduce((s,m) => s + (parseFloat(m.obtained)||0), 0);
+  const totalMax = studentMarks.reduce((s,m) => s + (parseFloat(m.total)||0), 0);
+  const marksPct = totalMax ? Math.round((totalObtained/totalMax)*100) : 0;
+
+  // Ranking
+  const students = DB.get('students');
+  const classStudents = students.filter(s => s.classId === student.classId);
+  const scores = classStudents.map(s => ({ id: s.id, score: calcScore(s.id) }));
+  scores.sort((a,b) => b.score - a.score);
+  const rank = scores.findIndex(x => x.id === student.id) + 1;
+  const myScore = calcScore(student.id);
+
+  const photoEl = student.photo
+    ? `<img src="${student.photo}" class="profile-avatar" style="font-size:14px" onerror="this.outerHTML='<div class=\\'profile-avatar\\'>👨‍🎓</div>'">`
+    : `<div class="profile-avatar">👨‍🎓</div>`;
+
+  document.getElementById('profile-content').innerHTML = `
+    <div class="profile-header fade-in">
+      ${photoEl}
+      <div>
+        <div class="profile-name">${student.name}</div>
+        <div class="profile-meta">
+          <span>📚 ${className}</span>
+          <span>🔢 Roll: ${student.roll}</span>
+          <span>⭐ Score: ${myScore.toFixed(1)}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid fade-in">
+      <div class="stat-card">
+        <div class="circular-progress">
+          ${circularSVG(attendPct, '#1a6b45')}
+          <div class="label">${attendPct}%</div>
+        </div>
+        <div class="stat-label">Attendance</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${attendance}/${totalDays} days</div>
+      </div>
+      <div class="stat-card">
+        <div class="circular-progress">
+          ${circularSVG(marksPct, '#d4a017')}
+          <div class="label">${marksPct}%</div>
+        </div>
+        <div class="stat-label">Exam Score</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${totalObtained}/${totalMax} marks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏅</div>
+        <div class="stat-value">#${rank || '—'}</div>
+        <div class="stat-label">Class Rank</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">in ${className}</div>
+      </div>
+      <div class="stat-card">
+        <div class="circular-progress">
+          ${circularSVG(hwPct, '#2563eb')}
+          <div class="label">${hwPct}%</div>
+        </div>
+        <div class="stat-label">Handwriting</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${hwSubmit}/${totalDays} submitted</div>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:24px" class="fade-in">
+      <div class="card">
+        <div class="admin-section-title"><span>📋</span> Daily Report History</div>
+        ${studentReports.length ? `
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Attendance</th><th>Lesson</th><th>Handwriting</th></tr></thead>
+            <tbody>${studentReports.slice(0,15).map(r => `
+              <tr>
+                <td>${r.date}</td>
+                <td><span class="badge ${r.present?'badge-green':'badge-red'}">${r.present?'Present':'Absent'}</span></td>
+                <td><span class="badge ${r.lesson?'badge-green':'badge-red'}">${r.lesson?'Proper':'Not Proper'}</span></td>
+                <td><span class="badge ${r.hw?'badge-blue':'badge-red'}">${r.hw?'Submitted':'Missed'}</span></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>` : '<div class="empty-state"><div class="empty-state-icon">📅</div><h3>No reports yet</h3></div>'}
+      </div>
+
+      <div class="card">
+        <div class="admin-section-title"><span>📝</span> Exam Marks</div>
+        ${studentMarks.length ? `
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Subject</th><th>Obtained</th><th>Total</th><th>%</th></tr></thead>
+            <tbody>${studentMarks.map(m => {
+              const pct = m.total ? Math.round((m.obtained/m.total)*100) : 0;
+              return `<tr>
+                <td>${m.subject}</td>
+                <td>${m.obtained}</td>
+                <td>${m.total}</td>
+                <td><span class="badge ${pct>=75?'badge-green':pct>=50?'badge-yellow':'badge-red'}">${pct}%</span></td>
+              </tr>`;
+            }).join('')}
+            </tbody>
+          </table>
+        </div>` : '<div class="empty-state"><div class="empty-state-icon">📝</div><h3>No marks entered yet</h3></div>'}
+      </div>
+    </div>
+  `;
+  // Animate circles after render
+  setTimeout(() => animateCircles(), 200);
+}
+
+function circularSVG(pct, color) {
+  const r = 34, c = Math.PI * 2 * r;
+  const offset = c - (pct / 100) * c;
+  return `<svg width="80" height="80" viewBox="0 0 80 80">
+    <circle class="bg-circle" cx="40" cy="40" r="${r}"/>
+    <circle class="progress-circle" cx="40" cy="40" r="${r}"
+      stroke="${color}" stroke-dasharray="${c}" stroke-dashoffset="${offset}" style="stroke:${color}"/>
+  </svg>`;
+}
+
+function animateCircles() {
+  document.querySelectorAll('.progress-circle').forEach(el => {
+    el.style.transition = 'stroke-dashoffset 1s ease';
+  });
+}
+
+// ===== SCORE CALCULATION =====
+function calcScore(studentId) {
+  const allReports = DB.getObj('reports');
+  const allMarks = DB.getObj('marks');
+  const students = DB.get('students');
+  const student = students.find(s => s.id === studentId);
+  if (!student) return 0;
+
+  let attendance=0, total=0, hw=0, lesson=0;
+  Object.keys(allReports).forEach(dateKey => {
+    const day = allReports[dateKey];
+    if (day[student.classId]?.[studentId]) {
+      const r = day[student.classId][studentId];
+      total++;
+      if (r.present) attendance++;
+      if (r.hw) hw++;
+      if (r.lesson) lesson++;
+    }
+  });
+
+  const attPct = total ? (attendance/total)*100 : 0;
+  const hwPct = total ? (hw/total)*100 : 0;
+  const lPct = total ? (lesson/total)*100 : 0;
+
+  const marks = allMarks[studentId] || [];
+  const totalObt = marks.reduce((s,m) => s+(parseFloat(m.obtained)||0), 0);
+  const totalMax = marks.reduce((s,m) => s+(parseFloat(m.total)||0), 0);
+  const marksPct = totalMax ? (totalObt/totalMax)*100 : 0;
+
+  return (attPct * 0.3) + (marksPct * 0.4) + (hwPct * 0.15) + (lPct * 0.15);
+}
+
+// ===== LEADERBOARD =====
+function renderLeaderboard() {
+  const students = DB.get('students');
+  if (!students.length) return;
+
+  const classes = DB.get('classes');
+  const ranked = students.map(s => ({
+    ...s,
+    score: calcScore(s.id),
+    className: classes.find(c => c.id === s.classId)?.name || ''
+  })).sort((a,b) => b.score - a.score).slice(0, 10);
+
+  const maxScore = ranked[0]?.score || 1;
+  const medals = ['🥇','🥈','🥉'];
+
+  if (!ranked.length || ranked.every(r => r.score === 0)) {
+    document.getElementById('leaderboard-grid').innerHTML = `<div class="empty-state"><div class="empty-state-icon">📊</div><h3>No data yet</h3><p>Enter student reports and marks to generate rankings.</p></div>`;
+    return;
+  }
+
+  document.getElementById('leaderboard-grid').innerHTML = ranked.map((s, i) => `
+    <div class="lb-card ${i<3?`top-${i+1}`:''}">
+      <div class="lb-rank">${i < 3 ? '' : i+1}</div>
+      <div class="lb-medal">${medals[i] || '🌟'}</div>
+      <div>
+        <div class="lb-name">${s.name}</div>
+        <div class="lb-class">📚 ${s.className} · Roll ${s.roll}</div>
+      </div>
+      <div class="lb-score">${s.score.toFixed(1)}</div>
+      <div class="lb-bar-wrap">
+        <div class="lb-bar" style="width:${(s.score/maxScore)*100}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===== TEACHER =====
+function renderTeacher() {
+  const t = DB.getObj('teacher');
+  document.getElementById('teacher-name-display').textContent = t.name || 'Teacher Name';
+  document.getElementById('teacher-role-display').textContent = t.role || 'Head Teacher';
+  document.getElementById('teacher-welcome-display').textContent = t.welcome || '';
+  if (t.photo) {
+    document.getElementById('teacher-img').innerHTML = `<img src="${t.photo}" style="width:140px;height:140px;border-radius:50%;object-fit:cover;border:4px solid rgba(255,255,255,0.3)" onerror="this.outerHTML='👨‍🏫'">`;
+  }
+  const quals = (t.quals||'').split('\n').filter(q=>q.trim());
+  document.getElementById('teacher-quals-display').innerHTML = quals.map(q => `<li>${q}</li>`).join('');
+}
+
+// ===== GALLERY =====
+function renderGallery() {
+  const images = DB.get('gallery');
+  const grid = document.getElementById('gallery-grid');
+  if (!images.length) {
+    grid.innerHTML = `<div class="empty-state" style="color:rgba(255,255,255,0.5)"><div class="empty-state-icon">📷</div><h3 style="color:rgba(255,255,255,0.7)">No Photos Yet</h3><p>Gallery images will appear here.</p></div>`;
+    return;
+  }
+  grid.innerHTML = images.map((img,i) => `
+    <div class="gallery-item" onclick="openGalleryImg('${img.url}')">
+      <img src="${img.url}" alt="${img.caption||'Gallery photo'}" loading="lazy" onerror="this.parentElement.style.display='none'"/>
+      <div class="gallery-item-overlay">
+        <span style="font-size:28px;color:#fff">🔍</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openGalleryImg(url) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.onclick = () => overlay.remove();
+  overlay.innerHTML = `<div style="max-width:90vw;max-height:90vh"><img src="${url}" style="max-width:90vw;max-height:85vh;object-fit:contain;border-radius:var(--radius)"/></div>`;
+  document.body.appendChild(overlay);
+}
+
+// ===== VIDEOS =====
+function renderVideos() {
+  const videos = DB.get('videos');
+  const grid = document.getElementById('video-grid');
+  if (!videos.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📹</div><h3>No Videos Yet</h3><p>Video reports will appear here.</p></div>`;
+    return;
+  }
+  grid.innerHTML = videos.map(v => {
+    const id = extractYouTubeId(v.url);
+    const thumb = id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : '';
+    return `<div class="video-card" onclick="openVideo('${id}','${v.title||'Video'}')">
+      <div class="video-thumb">
+        ${thumb ? `<img src="${thumb}" alt="${v.title}" loading="lazy"/>` : `<div style="background:#1a2e22;height:100%;display:flex;align-items:center;justify-content:center;font-size:36px">🎬</div>`}
+        <div class="video-play-btn"><span>▶</span></div>
+      </div>
+      <div class="video-card-body">
+        <div class="video-title">${v.title || 'Video Report'}</div>
+        <div class="video-date">${v.date || ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function extractYouTubeId(url) {
+  if (!url) return null;
+  const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  if (/^[A-Za-z0-9_-]{11}$/.test(url.trim())) return url.trim();
+  return null;
+}
+
+function openVideo(videoId, title) {
+  if (!videoId) { toast('Invalid YouTube URL', 'error'); return; }
+  document.getElementById('video-modal-title').textContent = title;
+  document.getElementById('video-modal-iframe').src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+  document.getElementById('video-modal').classList.remove('hidden');
+}
+
+function closeVideoModal() {
+  document.getElementById('video-modal').classList.add('hidden');
+  document.getElementById('video-modal-iframe').src = '';
+}
+
+// ===== MOBILE NAV =====
+document.getElementById('mobile-toggle').addEventListener('click', () => {
+  const menu = document.getElementById('mobile-nav');
+  menu.classList.toggle('open');
+});
+function closeMobileNav() { document.getElementById('mobile-nav').classList.remove('open'); }
+
+// ===== ADMIN PANEL INIT =====
+function initAdminPanel() {
+  const now = new Date();
+  document.getElementById('topbar-date').textContent = now.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+  document.getElementById('report-date').value = now.toISOString().split('T')[0];
+
+  loadAdminSettings();
+  loadAdminClasses();
+  loadAdminStudents();
+  loadAdminReportClasses();
+  loadAdminExamClasses();
+  loadAdminTeacher();
+  loadAdminMedia();
+  updateDashStats();
+}
+
+function updateDashStats() {
+  const students = DB.get('students');
+  const classes = DB.get('classes');
+  const gallery = DB.get('gallery');
+  const videos = DB.get('videos');
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="dash-stat" data-icon="👨‍🎓"><div class="dash-stat-value">${students.length}</div><div class="dash-stat-label">Total Students</div></div>
+    <div class="dash-stat" data-icon="🏫"><div class="dash-stat-value">${classes.length}</div><div class="dash-stat-label">Classes</div></div>
+    <div class="dash-stat" data-icon="📷"><div class="dash-stat-value">${gallery.length}</div><div class="dash-stat-label">Gallery Photos</div></div>
+    <div class="dash-stat" data-icon="🎬"><div class="dash-stat-value">${videos.length}</div><div class="dash-stat-label">Videos</div></div>
+  `;
+}
+
+// ===== SIDEBAR TOGGLE =====
+let sidebarOpen = window.innerWidth > 768;
+function toggleSidebar() {
+  const sidebar = document.getElementById('admin-sidebar');
+  const main = document.getElementById('admin-main');
+  const overlay = document.getElementById('sidebar-overlay');
+  if (window.innerWidth <= 768) {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('active');
+  } else {
+    sidebar.classList.toggle('collapsed');
+    main.classList.toggle('expanded');
+  }
+}
+
+// ===== ADMIN PAGE NAVIGATION =====
+const pageTitles = {
+  dash: 'Dashboard', settings: 'Global Settings',
+  classes: 'Manage Classes', students: 'Students',
+  reports: 'Daily Reports', exams: 'Exam Marks',
+  teacher: 'Teacher Profile', media: 'Media & Gallery'
+};
+function showAdminPage(page) {
+  document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById(`page-${page}`)?.classList.add('active');
+  document.getElementById(`nav-${page}`)?.classList.add('active');
+  document.getElementById('topbar-title').textContent = pageTitles[page] || page;
+  if (window.innerWidth <= 768) {
+    document.getElementById('admin-sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('active');
+  }
+  // Page-specific refresh
+  if (page === 'dash') updateDashStats();
+}
+
+// ===== SETTINGS =====
+function loadAdminSettings() {
+  const s = DB.getObj('settings');
+  document.getElementById('set-name').value = s.name || '';
+  document.getElementById('set-banner').value = s.banner || '';
+}
+function saveSettings() {
+  const s = { name: document.getElementById('set-name').value.trim(), banner: document.getElementById('set-banner').value.trim() };
+  if (!s.name) { toast('Please enter a madrasa name', 'warning'); return; }
+  DB.set('settings', s);
+  toast('Settings saved successfully!');
+}
+
+// ===== CLASSES =====
+function loadAdminClasses() {
+  const classes = DB.get('classes');
+  const list = document.getElementById('classes-list');
+  if (!classes.length) { list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🏫</div><h3>No classes yet</h3></div>'; return; }
+  list.innerHTML = classes.map(c => `
+    <div class="data-list-item">
+      <div class="data-list-item-info"><span>🏫</span> <strong>${c.name}</strong></div>
+      <div class="data-list-item-actions">
+        <button class="btn-danger" onclick="deleteClass('${c.id}')">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+function addClass() {
+  const name = document.getElementById('new-class-name').value.trim();
+  if (!name) { toast('Enter a class name', 'warning'); return; }
+  const classes = DB.get('classes');
+  if (classes.find(c => c.name.toLowerCase() === name.toLowerCase())) { toast('Class already exists!', 'warning'); return; }
+  classes.push({ id: 'c' + Date.now(), name });
+  DB.set('classes', classes);
+  document.getElementById('new-class-name').value = '';
+  loadAdminClasses();
+  populateSearchClassDropdown();
+  populateAllClassDropdowns();
+  toast('Class added!');
+}
+function deleteClass(id) {
+  const students = DB.get('students');
+  if (students.find(s => s.classId === id)) { toast('Cannot delete: students exist in this class.', 'error'); return; }
+  if (!confirm('Delete this class?')) return;
+  const classes = DB.get('classes').filter(c => c.id !== id);
+  DB.set('classes', classes);
+  loadAdminClasses();
+  populateSearchClassDropdown();
+  populateAllClassDropdowns();
+  toast('Class deleted.', 'warning');
+}
+function populateAllClassDropdowns() {
+  const classes = DB.get('classes');
+  ['st-class', 'report-class', 'exam-class'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    if (prev) sel.value = prev;
+  });
+  loadAdminStudents();
+}
+
+// ===== STUDENTS =====
+function loadAdminStudents() {
+  const students = DB.get('students');
+  const classes = DB.get('classes');
+  const sel = document.getElementById('st-class');
+  if (sel) sel.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+  const tbody = document.getElementById('students-tbody');
+  if (!students.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">No students yet</td></tr>'; return; }
+  tbody.innerHTML = students.map((s,i) => {
+    const cn = classes.find(c => c.id === s.classId)?.name || '—';
+    return `<tr>
+      <td>${i+1}</td>
+      <td style="display:flex;align-items:center;gap:8px">
+        ${s.photo ? `<img src="${s.photo}" style="width:28px;height:28px;border-radius:50%;object-fit:cover" onerror="this.style.display='none'">` : ''}
+        ${s.name}
+      </td>
+      <td>${cn}</td>
+      <td>${s.roll}</td>
+      <td><button class="btn-danger" onclick="deleteStudent('${s.id}')">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+function addStudent() {
+  const name = document.getElementById('st-name').value.trim();
+  const photo = document.getElementById('st-photo').value.trim();
+  const classId = document.getElementById('st-class').value;
+  const roll = document.getElementById('st-roll').value.trim();
+  if (!name || !classId || !roll) { toast('Please fill all required fields', 'warning'); return; }
+  const students = DB.get('students');
+  if (students.find(s => s.classId === classId && s.roll === roll)) { toast('A student with this roll already exists in this class!', 'error'); return; }
+  students.push({ id: 's' + Date.now(), name, photo, classId, roll });
+  DB.set('students', students);
+  document.getElementById('st-name').value = '';
+  document.getElementById('st-photo').value = '';
+  document.getElementById('st-roll').value = '';
+  loadAdminStudents();
+  toast('Student added!');
+}
+function deleteStudent(id) {
+  if (!confirm('Delete this student and all their data?')) return;
+  let students = DB.get('students').filter(s => s.id !== id);
+  DB.set('students', students);
+  const marks = DB.getObj('marks');
+  delete marks[id];
+  DB.set('marks', marks);
+  loadAdminStudents();
+  toast('Student deleted.', 'warning');
+}
+
+// ===== REPORTS =====
+function loadAdminReportClasses() {
+  const classes = DB.get('classes');
+  const sel = document.getElementById('report-class');
+  sel.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  loadReportStudents();
+}
+function loadReportStudents() {
+  const classId = document.getElementById('report-class').value;
+  const date = document.getElementById('report-date').value;
+  const students = DB.get('students').filter(s => s.classId === classId);
+  const allReports = DB.getObj('reports');
+  const dayReport = allReports[date]?.[classId] || {};
+  const grid = document.getElementById('report-grid');
+  const btnWrap = document.getElementById('save-report-btn-wrap');
+  if (!students.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-state-icon">👨‍🎓</div><h3>No students in this class</h3><p>Add students first.</p></div>';
+    btnWrap.classList.add('hidden'); return;
+  }
+  btnWrap.classList.remove('hidden');
+  grid.innerHTML = students.map(s => {
+    const r = dayReport[s.id] || { present: true, hw: false, lesson: false };
+    return `<div class="report-student-card">
+      <div class="report-student-name">👨‍🎓 ${s.name} <span class="badge badge-blue">Roll ${s.roll}</span></div>
+      <div class="toggle-row">
+        <span>Attendance</span>
+        <label class="toggle-switch"><input type="checkbox" id="rep-pres-${s.id}" ${r.present?'checked':''}><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>Lesson Proper</span>
+        <label class="toggle-switch"><input type="checkbox" id="rep-less-${s.id}" ${r.lesson?'checked':''}><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>Handwriting Submitted</span>
+        <label class="toggle-switch"><input type="checkbox" id="rep-hw-${s.id}" ${r.hw?'checked':''}><span class="toggle-slider"></span></label>
+      </div>
+    </div>`;
+  }).join('');
+}
+function saveReports() {
+  const classId = document.getElementById('report-class').value;
+  const date = document.getElementById('report-date').value;
+  const students = DB.get('students').filter(s => s.classId === classId);
+  const allReports = DB.getObj('reports');
+  if (!allReports[date]) allReports[date] = {};
+  if (!allReports[date][classId]) allReports[date][classId] = {};
+  students.forEach(s => {
+    allReports[date][classId][s.id] = {
+      present: document.getElementById(`rep-pres-${s.id}`)?.checked || false,
+      lesson: document.getElementById(`rep-less-${s.id}`)?.checked || false,
+      hw: document.getElementById(`rep-hw-${s.id}`)?.checked || false
+    };
+  });
+  DB.set('reports', allReports);
+  toast('Reports saved!');
+}
+
+// ===== EXAM MARKS =====
+function loadAdminExamClasses() {
+  const classes = DB.get('classes');
+  const sel = document.getElementById('exam-class');
+  sel.innerHTML = classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  loadExamStudents();
+}
+function loadExamStudents() {
+  const classId = document.getElementById('exam-class').value;
+  const students = DB.get('students').filter(s => s.classId === classId);
+  const sel = document.getElementById('exam-student');
+  sel.innerHTML = students.length
+    ? students.map(s => `<option value="${s.id}">${s.name} (Roll ${s.roll})</option>`).join('')
+    : '<option value="">No students in this class</option>';
+  loadMarksForStudent();
+}
+function loadMarksForStudent() {
+  const studentId = document.getElementById('exam-student').value;
+  if (!studentId) { document.getElementById('marks-grid').innerHTML = ''; document.getElementById('marks-preview').innerHTML = ''; return; }
+  const marks = DB.getObj('marks');
+  const studentMarks = marks[studentId] || [{ subject: 'Quran', obtained: '', total: '100' }];
+  renderMarkRows(studentMarks);
+  renderMarksPreview(studentId);
+}
+document.getElementById('exam-student').addEventListener('change', loadMarksForStudent);
+
+let currentMarkRows = [];
+function renderMarkRows(marks) {
+  currentMarkRows = marks.map(m => ({ ...m }));
+  rebuildMarkGrid();
+}
+function rebuildMarkGrid() {
+  document.getElementById('marks-grid').innerHTML = currentMarkRows.map((m,i) => `
+    <div class="marks-row">
+      <input class="admin-input" placeholder="Subject name" value="${m.subject||''}" onchange="currentMarkRows[${i}].subject=this.value"/>
+      <input class="admin-input" type="number" placeholder="Marks" value="${m.obtained||''}" onchange="currentMarkRows[${i}].obtained=parseFloat(this.value)||0" style="text-align:center"/>
+      <input class="admin-input" type="number" placeholder="Total" value="${m.total||100}" onchange="currentMarkRows[${i}].total=parseFloat(this.value)||100" style="text-align:center"/>
+      <button class="btn-danger" onclick="removeMarkRow(${i})" style="border-radius:50%;width:32px;height:32px;padding:0;font-size:14px">✕</button>
+    </div>
+  `).join('') + `<div style="font-size:12px;color:var(--text-muted);padding:4px 0">Format: Subject | Obtained | Total Marks</div>`;
+}
+function addMarkRow() { currentMarkRows.push({ subject: '', obtained: 0, total: 100 }); rebuildMarkGrid(); }
+function removeMarkRow(i) { currentMarkRows.splice(i, 1); rebuildMarkGrid(); }
+function saveMarks() {
+  const studentId = document.getElementById('exam-student').value;
+  if (!studentId) { toast('Select a student first', 'warning'); return; }
+  const valid = currentMarkRows.filter(m => m.subject.trim());
+  if (!valid.length) { toast('Add at least one subject', 'warning'); return; }
+  const marks = DB.getObj('marks');
+  marks[studentId] = valid;
+  DB.set('marks', marks);
+  renderMarksPreview(studentId);
+  toast('Marks saved!');
+}
+function renderMarksPreview(studentId) {
+  const marks = DB.getObj('marks');
+  const studentMarks = marks[studentId] || [];
+  const preview = document.getElementById('marks-preview');
+  if (!studentMarks.length) { preview.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📝</div><h3>No marks saved yet</h3></div>'; return; }
+  const total = studentMarks.reduce((s,m) => s+(parseFloat(m.obtained)||0), 0);
+  const max = studentMarks.reduce((s,m) => s+(parseFloat(m.total)||0), 0);
+  preview.innerHTML = `
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Subject</th><th>Obtained</th><th>Total</th><th>Percentage</th></tr></thead>
+        <tbody>${studentMarks.map(m => {
+          const pct = m.total ? Math.round((m.obtained/m.total)*100) : 0;
+          return `<tr><td>${m.subject}</td><td>${m.obtained}</td><td>${m.total}</td><td><span class="badge ${pct>=75?'badge-green':pct>=50?'badge-yellow':'badge-red'}">${pct}%</span></td></tr>`;
+        }).join('')}
+        <tr style="font-weight:700"><td>Total</td><td>${total}</td><td>${max}</td><td><span class="badge badge-blue">${max?Math.round((total/max)*100):0}%</span></td></tr>
+        </tbody>
+      </table>
+    </div>`;
+}
+
+// ===== TEACHER =====
+function loadAdminTeacher() {
+  const t = DB.getObj('teacher');
+  document.getElementById('t-name').value = t.name || '';
+  document.getElementById('t-role').value = t.role || '';
+  document.getElementById('t-photo').value = t.photo || '';
+  document.getElementById('t-welcome').value = t.welcome || '';
+  document.getElementById('t-quals').value = t.quals || '';
+}
+function saveTeacher() {
+  const t = {
+    name: document.getElementById('t-name').value.trim(),
+    role: document.getElementById('t-role').value.trim(),
+    photo: document.getElementById('t-photo').value.trim(),
+    welcome: document.getElementById('t-welcome').value.trim(),
+    quals: document.getElementById('t-quals').value.trim()
+  };
+  DB.set('teacher', t);
+  toast('Teacher profile saved!');
+}
+
+// ===== MEDIA =====
+function loadAdminMedia() {
+  renderGalleryManage();
+  renderVideoManage();
+}
+function addGalleryImage() {
+  const url = document.getElementById('gallery-url').value.trim();
+  const caption = document.getElementById('gallery-caption').value.trim();
+  if (!url) { toast('Enter an image URL', 'warning'); return; }
+  const gallery = DB.get('gallery');
+  gallery.push({ id: 'g' + Date.now(), url, caption });
+  DB.set('gallery', gallery);
+  document.getElementById('gallery-url').value = '';
+  document.getElementById('gallery-caption').value = '';
+  renderGalleryManage();
+  toast('Image added!');
+}
+function renderGalleryManage() {
+  const gallery = DB.get('gallery');
+  const list = document.getElementById('gallery-manage-list');
+  if (!gallery.length) { list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📷</div><h3>No images yet</h3></div>'; return; }
+  list.innerHTML = gallery.map(img => `
+    <div class="data-list-item">
+      <div class="data-list-item-info">
+        <img src="${img.url}" style="width:40px;height:40px;object-fit:cover;border-radius:6px" onerror="this.style.display='none'"/>
+        <span>${img.caption || img.url.slice(0,50)+'...'}</span>
+      </div>
+      <button class="btn-danger" onclick="deleteGallery('${img.id}')">Delete</button>
+    </div>
+  `).join('');
+}
+function deleteGallery(id) {
+  DB.set('gallery', DB.get('gallery').filter(g => g.id !== id));
+  renderGalleryManage();
+  toast('Image removed.', 'warning');
+}
+function addVideo() {
+  const url = document.getElementById('video-url').value.trim();
+  const title = document.getElementById('video-title').value.trim();
+  if (!url) { toast('Enter a YouTube URL or video ID', 'warning'); return; }
+  const id = extractYouTubeId(url);
+  if (!id) { toast('Invalid YouTube URL', 'error'); return; }
+  const videos = DB.get('videos');
+  videos.push({ id: 'v' + Date.now(), url: id, title: title || 'Video Report', date: new Date().toLocaleDateString() });
+  DB.set('videos', videos);
+  document.getElementById('video-url').value = '';
+  document.getElementById('video-title').value = '';
+  renderVideoManage();
+  toast('Video added!');
+}
+function renderVideoManage() {
+  const videos = DB.get('videos');
+  const list = document.getElementById('video-manage-list');
+  if (!videos.length) { list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📹</div><h3>No videos yet</h3></div>'; return; }
+  list.innerHTML = videos.map(v => `
+    <div class="data-list-item">
+      <div class="data-list-item-info">
+        <img src="https://img.youtube.com/vi/${v.url}/default.jpg" style="width:50px;height:36px;object-fit:cover;border-radius:6px" onerror="this.style.display='none'"/>
+        <span>${v.title}</span>
+      </div>
+      <button class="btn-danger" onclick="deleteVideo('${v.id}')">Delete</button>
+    </div>
+  `).join('');
+}
+function deleteVideo(id) {
+  DB.set('videos', DB.get('videos').filter(v => v.id !== id));
+  renderVideoManage();
+  toast('Video removed.', 'warning');
+}
+
+// ===== CLOSE MODALS ON OUTSIDE CLICK =====
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay && overlay.id !== 'video-modal') closeModal(overlay.id);
+    if (e.target === overlay && overlay.id === 'video-modal') closeVideoModal();
+  });
+});
+
+// ===== KEYBOARD ESC =====
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m => {
+      if (m.id === 'video-modal') closeVideoModal();
+      else closeModal(m.id);
+    });
+  }
+});
+
+// ===== SCROLL ANIMATIONS =====
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('fade-in');
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.card, .lb-card, .stat-card, .video-card').forEach(el => observer.observe(el));
+
+// ===== BOOT =====
+initDefaults();
+renderUserPanel();
+</script>
+</body>
+</html>
